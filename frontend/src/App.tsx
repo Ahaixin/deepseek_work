@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './store/auth'
+import { ConversationsProvider } from './store/convo'
 import Chat from './pages/Chat'
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -8,7 +9,8 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <div className="app" data-testid="app-shell">
+        <ConversationsProvider>
+          <div className="app" data-testid="app-shell">
           <header className="app-header">
             <span className="brand">DeepSeek Chat</span>
           </header>
@@ -17,7 +19,8 @@ function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/" element={<Chat />} />
           </Routes>
-        </div>
+          </div>
+        </ConversationsProvider>
       </AuthProvider>
     </BrowserRouter>
   )

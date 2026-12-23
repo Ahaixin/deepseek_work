@@ -27,6 +27,7 @@ export interface ConversationSettings {
   model?: ModelKey
   thinking?: boolean
   search?: boolean
+  title?: string
 }
 
 export interface User {
@@ -69,4 +70,13 @@ export const DEFAULT_SETTINGS: ConversationSettings = {
   model: 'flash',
   thinking: false,
   search: false,
+}
+
+/** Backend stores the full model id string; the frontend uses a short key. */
+export function modelToId(model: ModelKey): string {
+  return MODELS[model].id
+}
+
+export function modelFromId(id: string): ModelKey {
+  return id === MODELS.pro.id ? 'pro' : 'flash'
 }
