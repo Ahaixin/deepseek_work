@@ -1,0 +1,29 @@
+# ---- 前端 ----
+node_modules/
+dist/
+.vite/
+*.local
+
+# ---- 后端 ----
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# ---- 环境变量与密钥（绝不入库）----
+.env
+.env.local
+.env.*.local
+
+# ---- 编辑器 / 系统 ----
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# ---- superpowers 计划工作区（git-ignored 暂存）----
+.superpowers/
