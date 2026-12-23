@@ -9,6 +9,7 @@ bcrypt
 openai
 httpx
 python-dotenv
+cryptography
 
 # 开发 / 测试
 pytest

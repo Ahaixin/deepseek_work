@@ -4,8 +4,25 @@ import datetime
 
 import bcrypt
 import jwt
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from .config import get_settings
+
+
+def _get_fernet(secret: str) -> Fernet:
+    """由 secret 派生 Fernet 密钥（32 字节，URL-safe base64）。"""
+    kdf = PBKDF2HMAC(
+        algorithm=hashes.SHA256(),
+        length=32,
+        salt=b"deepseek-chat-key-salt",
+        iterations=100_000,
+    )
+    import base64
+
+    raw = kdf.derive(secret.encode("utf-8"))
+    return Fernet(base64.urlsafe_b64encode(raw))
 
 
 def hash_password(password: str) -> str:
@@ -43,3 +60,18 @@ def decode_access_token(token: str) -> int | None:
         return int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
+
+
+def encrypt_key(plain: str, secret: str) -> str:
+    """用对称加密（Fernet，由 secret 派生密钥）加密 API key。"""
+    f = _get_fernet(secret)
+    return f.encrypt(plain.encode("utf-8")).decode("utf-8")
+
+
+def decrypt_key(encrypted: str, secret: str) -> str:
+    """解密 API key；失败（密钥不匹配/损坏）抛异常，由调用方处理。"""
+    f = _get_fernet(secret)
+    try:
+        return f.decrypt(encrypted.encode("utf-8")).decode("utf-8")
+    except Exception:
+        raise ValueError("API key 解密失败")
