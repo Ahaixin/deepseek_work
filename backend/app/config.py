@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     # 安全
-    secret_key: str = "change-me-in-production"
+    secret_key: str = "change-me-in-production-please-use-32+bytes"
 
     # 数据库（默认指向本地 MySQL，部署时用容器名覆盖）
     database_url: str = "mysql+pymysql://deepseek:deepseek@localhost:3306/deepseek_chat"
