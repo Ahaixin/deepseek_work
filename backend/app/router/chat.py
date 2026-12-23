@@ -48,6 +48,14 @@ def _sse_event(event: str, data) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
+def _safe_commit(db: Session) -> None:
+    """尽力提交（边流边写）；失败回滚但不中断流。"""
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+
+
 async def _stoppable_iter(stream, stop_event: threading.Event):
     """迭代上游流，同时在等待下一片期间监听停止信号。
 
@@ -131,13 +139,15 @@ async def _stream_response(
             _stoppable_iter(stream, active.stop_event) if active is not None else stream
         )
         async for chunk in source:
-            if active is not None and active.stop_event.is_set():
-                interrupted = True
-                break
             if chunk.reasoning_content:
                 reasoning += chunk.reasoning_content
                 if active is not None:
                     active.partial_reasoning = reasoning
+                if assistant_msg is not None:
+                    assistant_msg.content = content
+                    assistant_msg.reasoning_content = reasoning
+                    assistant_msg.interrupted = False
+                    _safe_commit(db)
                 yield _sse_event(
                     "message", {"reasoning_content": chunk.reasoning_content}
                 )
@@ -145,7 +155,15 @@ async def _stream_response(
                 content += chunk.content
                 if active is not None:
                     active.partial_content = content
+                if assistant_msg is not None:
+                    assistant_msg.content = content
+                    assistant_msg.reasoning_content = reasoning
+                    assistant_msg.interrupted = False
+                    _safe_commit(db)
                 yield _sse_event("message", {"content": chunk.content})
+        # 正常遍历完循环后：若停止信号被触发（stop 或断开），标记中断
+        if active is not None and active.stop_event.is_set():
+            interrupted = True
     except Exception as exc:
         # 上游 429/5xx 等错误原样透传（不静默、不自动切 key）
         status_code = getattr(exc, "status_code", None) or status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -295,12 +313,7 @@ def stop_generation(
             return {"stopped": False, "interrupted": True}
         return {"stopped": False, "interrupted": False}
 
-    # 先发停止信号（让流式生成器及时收尾），再就地以当前内容结束该消息
+    # 只发停止信号：让流式生成器收尾并以「当前已生成内容 + interrupted」落库，
+    # 避免 stop 端点与流生成器并发写同一个 Session
     active.stop_event.set()
-    msg = db.get(Message, active.message_id)
-    if msg is not None:
-        msg.content = active.partial_content
-        msg.reasoning_content = active.partial_reasoning
-        msg.interrupted = True
-        db.commit()
     return {"stopped": True, "interrupted": True}
