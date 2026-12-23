@@ -77,4 +77,50 @@ describe('consumeSSE', () => {
     )
     expect(deltas).toEqual(['plain text reply'])
   })
+
+  it('guest mode sends api_key from localStorage (访客契约对齐)', async () => {
+    localStorage.setItem('sf_api_key', 'sk-guest-abc')
+    localStorage.removeItem('token')
+
+    let capturedBody: unknown
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+        capturedBody = JSON.parse(String(init?.body))
+        return streamResponse('data: [DONE]\n\n')
+      }),
+    )
+
+    await consumeSSE(
+      { messages: [], model: 'flash', thinking: false, search: false },
+      { onMessage: () => undefined, onDone: () => undefined },
+    )
+
+    expect(capturedBody).toMatchObject({ api_key: 'sk-guest-abc' })
+  })
+
+  it('logged-in mode does not send api_key (后端走默认 key)', async () => {
+    localStorage.setItem('token', 'jwt-token-123')
+    localStorage.setItem('sf_api_key', 'sk-should-ignore')
+
+    let capturedBody: unknown
+    let capturedAuth: string | null = null
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+        capturedBody = JSON.parse(String(init?.body))
+        const h = init?.headers as Headers | undefined
+        capturedAuth = h?.get?.('Authorization') ?? null
+        return streamResponse('data: [DONE]\n\n')
+      }),
+    )
+
+    await consumeSSE(
+      { messages: [], model: 'pro', thinking: true, search: false },
+      { onMessage: () => undefined, onDone: () => undefined },
+    )
+
+    expect(capturedAuth).toBe('Bearer jwt-token-123')
+    expect(capturedBody).not.toHaveProperty('api_key')
+  })
 })

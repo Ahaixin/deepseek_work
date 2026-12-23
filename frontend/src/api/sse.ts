@@ -1,6 +1,7 @@
 import { getToken } from './http'
 import type { ChatMessage, ModelKey } from '../types'
 import { modelToId } from '../types'
+import { GUEST_KEY_STORAGE } from '../store/guest'
 
 export interface SSEDelta {
   content?: string
@@ -28,6 +29,8 @@ interface ChatRequestBody {
   model: string
   thinking: boolean
   search: boolean
+  /** 访客模式必需：后端代理 LLM 用（spec 4.2：访客 key 随请求上送） */
+  api_key?: string
 }
 
 const DONE = '[DONE]'
@@ -37,16 +40,19 @@ const DONE = '[DONE]'
  * Frames are separated by blank lines; each frame may carry `event:` and `data:` lines.
  */
 export async function consumeSSE(body: ChatRequest, handlers: SSEHandlers): Promise<void> {
+  const headers = new Headers({ 'Content-Type': 'application/json', Accept: 'text/event-stream' })
+  const token = getToken()
+
   const requestBody: ChatRequestBody = {
     conversation_id: body.conversation_id,
     messages: body.messages.map((m) => ({ role: m.role, content: m.content })),
     model: modelToId(body.model),
     thinking: body.thinking,
     search: body.search,
+    // 访客模式：后端必需 api_key（代理 LLM 用），从本地 storage 读取带上
+    api_key: token ? undefined : (localStorage.getItem(GUEST_KEY_STORAGE) ?? undefined),
   }
 
-  const headers = new Headers({ 'Content-Type': 'application/json', Accept: 'text/event-stream' })
-  const token = getToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   const res = await fetch('/api/chat/completions', {
