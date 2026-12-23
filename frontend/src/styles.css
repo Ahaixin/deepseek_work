@@ -44,6 +44,37 @@ body {
   letter-spacing: 0.02em;
 }
 
+.auth-nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-nav a {
+  color: var(--link, inherit);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.auth-nav a:hover {
+  text-decoration: underline;
+}
+
+.auth-user {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.auth-logout {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  padding: 4px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
 .chat-page,
 .auth-page {
   flex: 1;
