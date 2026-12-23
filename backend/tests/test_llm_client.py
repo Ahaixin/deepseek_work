@@ -108,3 +108,33 @@ async def test_stream_chat_passes_thinking_flag(monkeypatch):
         "stream": True,
         "extra_body": {"enable_thinking": True},
     }]
+
+
+class _NoReasoningDelta:
+    """thinking=false 时真实 SDK delta 无 reasoning_content 属性，访问会 AttributeError。"""
+
+    def __init__(self, content=None):
+        self.content = content
+        self.delta = self  # choices[0].delta 指向自身，供 stream_chat 使用
+
+
+@pytest.mark.asyncio
+async def test_stream_chat_tolerates_missing_reasoning_attr(monkeypatch):
+    """delta 对象没有 reasoning_content 属性时（thinking=false 真实情况）不抛 AttributeError。"""
+    fake_stream = _FakeStream([
+        _FakeChunk([_NoReasoningDelta(content="hello")]),
+        _FakeChunk([_NoReasoningDelta()]),
+    ])
+    fake_client = _FakeClient(fake_stream)
+    monkeypatch.setattr(
+        "app.service.llm_client.openai.AsyncOpenAI", lambda **kw: fake_client
+    )
+
+    chunks = [c async for c in stream_chat(
+        messages=[{"role": "user", "content": "hi"}],
+        model="deepseek-ai/DeepSeek-V4-Flash",
+        api_key="sk-test",
+        thinking=False,
+    )]
+
+    assert [c.content for c in chunks] == ["hello"]

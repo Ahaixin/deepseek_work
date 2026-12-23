@@ -42,8 +42,12 @@ async def stream_chat(
         if not chunk.choices:
             continue
         delta = chunk.choices[0].delta
-        if delta.content or delta.reasoning_content:
+        # 真实 SDK 在 enable_thinking=false 时 delta 可能没有 reasoning_content 属性，
+        # 直接访问会 AttributeError（冒烟发现的真实缺陷），用 getattr 安全读取。
+        content = getattr(delta, "content", None)
+        reasoning = getattr(delta, "reasoning_content", None)
+        if content or reasoning:
             yield StreamChunk(
-                content=delta.content,
-                reasoning_content=delta.reasoning_content,
+                content=content,
+                reasoning_content=reasoning,
             )
