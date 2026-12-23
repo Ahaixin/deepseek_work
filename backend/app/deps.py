@@ -36,3 +36,19 @@ def get_current_user(
             detail="用户不存在",
         )
     return user
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """解析当前用户；访客（无 token / 无效 token）时返回 None（不报 401）。
+
+    用于 /api/chat/completions：已登录则后端按会话重建历史，否则当访客代理处理。
+    """
+    if credentials is None:
+        return None
+    user_id = decode_access_token(credentials.credentials)
+    if user_id is None:
+        return None
+    return db.get(User, user_id)
