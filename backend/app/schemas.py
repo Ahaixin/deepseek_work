@@ -33,3 +33,29 @@ class UserOut(BaseModel):
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class ConversationCreate(BaseModel):
+    model: str = "deepseek-ai/DeepSeek-V4-Flash"
+    thinking: bool = False
+    search: bool = False
+    title: str | None = None
+
+
+class ConversationUpdate(BaseModel):
+    title: str | None = None
+    model: str | None = None
+    thinking: bool | None = None
+    search: bool | None = None
+
+
+class ConversationOut(BaseModel):
+    id: int
+    title: str
+    model: str
+    thinking: bool
+    search: bool
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
