@@ -2,11 +2,12 @@
 
 from fastapi import FastAPI
 
-from .router import auth
+from .router import auth, conversations
 
 app = FastAPI(title="DeepSeek Chat API")
 
 app.include_router(auth.router)
+app.include_router(conversations.router)
 
 
 @app.get("/api/health")
