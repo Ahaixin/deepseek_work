@@ -78,3 +78,18 @@ class KeyOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+
+class ChatCompletionsRequest(BaseModel):
+    conversation_id: int | None = None
+    messages: list[ChatMessage] = []
+    model: str = "deepseek-ai/DeepSeek-V4-Flash"
+    thinking: bool = False
+    search: bool = False
+    # 仅访客模式使用：硅基流动 API key（登录用户走绑定默认 key）
+    api_key: str | None = None
