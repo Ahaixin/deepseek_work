@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../store/auth'
 import { useConversations } from '../store/convo'
 import ChatWindow from '../components/ChatWindow'
+import Sidebar from '../components/Sidebar'
+import KeyManager from '../components/KeyManager'
 
 export default function Chat() {
   const { token } = useAuth()
@@ -24,17 +26,23 @@ export default function Chat() {
   }
 
   return (
-    <main className="chat-page">
-      {active ? (
-        <ChatWindow key={active.id} conversation={active} isGuest={isGuest} />
-      ) : (
-        <div className="chat-empty">
-          <p>还没有会话</p>
-          <button type="button" onClick={() => void handleNew()}>
-            新建对话
-          </button>
-        </div>
-      )}
+    <main className="chat-layout">
+      <aside className="sidebar-column">
+        <Sidebar activeId={activeId} onSelect={setActiveId} />
+        <KeyManager />
+      </aside>
+      <section className="chat-main">
+        {active ? (
+          <ChatWindow key={active.id} conversation={active} isGuest={isGuest} />
+        ) : (
+          <div className="chat-empty">
+            <p>还没有会话</p>
+            <button type="button" onClick={() => void handleNew()}>
+              新建对话
+            </button>
+          </div>
+        )}
+      </section>
     </main>
   )
 }
