@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+sqlalchemy>=2.0
+pymysql
+alembic
+pydantic-settings
+pyjwt
+bcrypt
+openai
+httpx
+python-dotenv
+
+# 开发 / 测试
+pytest
+pytest-asyncio
