@@ -59,3 +59,22 @@ class ConversationOut(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class KeyCreate(BaseModel):
+    key: str = Field(min_length=8)  # 明文硅基流动 key
+    label: str = Field(default="", max_length=64)
+
+
+class KeyUpdate(BaseModel):
+    label: str | None = Field(default=None, max_length=64)
+    is_default: bool | None = None
+
+
+class KeyOut(BaseModel):
+    id: int
+    label: str
+    is_default: bool | None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
